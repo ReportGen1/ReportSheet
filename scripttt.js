@@ -1976,7 +1976,9 @@ function initializeCollapsibleSections() {
     safely(function () {
         srgCollapsibleBlock(
             [
-                "schoolNameInput", "schoolAddressInput", "schoolLogoInput",
+                "schoolNameInput", "schoolAddressInput",
+                "schoolMottoInput", "schoolEmailInput", "schoolPhoneInput",
+                "schoolLogoInput",
                 "schoolLogoPreview", "removeSchoolLogo", "markingSettingsBlock",
                 "nextTermBlock",
                 "saveSchoolInformation", "schoolInformationStatus"
