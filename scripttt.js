@@ -10568,6 +10568,13 @@ async function openRollCall(choice) {
             note = "Not taken yet.";
         }
 
+        /* The other session of the same day, offered for copying. */
+        const otherPeriod = period === "AM" ? "PM" : "AM";
+        const otherName = otherPeriod === "AM" ? "Morning" : "Afternoon";
+        const otherKey = rollCallMarkKey(week, day, otherPeriod);
+        const otherColumn = weekend ? null : columns.get(otherKey);
+        const canCopy = !!otherColumn && (!otherColumn.date || otherColumn.date === date);
+
         let weekOptions = "";
         for (let n = 1; n <= ROLL_CALL_WEEKS; n++) {
             weekOptions += '<option value="' + n + '"' + (n === week ? " selected" : "") + ">Week " + n + "</option>";
@@ -10587,7 +10594,9 @@ async function openRollCall(choice) {
         if (!weekend && !clash) {
 
             html +=
-                '<div class="attendance-row"><button type="button" id="rollCallAllPresent">Mark all present</button></div>' +
+                '<div class="attendance-row"><button type="button" id="rollCallAllPresent">Mark all present</button>' +
+                (canCopy ? '<button type="button" id="rollCallCopy">Copy from ' + otherName + "</button>" : "") +
+                "</div>" +
                 '<table style="width:100%;border-collapse:collapse;">' +
                 students.map(function (row, i) {
                     const current = row.record ? row.record.marks[key] : "";
@@ -10649,6 +10658,29 @@ async function openRollCall(choice) {
                 box.querySelectorAll("tr[data-student]").forEach(function (tr) {
                     if (!tr.querySelector("input:checked")) tr.querySelector('input[value="P"]').checked = true;
                 });
+            });
+        }
+
+        const copy = document.getElementById("rollCallCopy");
+
+        if (copy) {
+            if (upload) copy.className = upload.className;
+            copy.addEventListener("click", function () {
+                let copied = 0;
+                let blank = 0;
+                box.querySelectorAll("tr[data-student]").forEach(function (tr) {
+                    const record = students[Number(tr.getAttribute("data-student"))].record;
+                    const mark = record && record.marks[otherKey];
+                    if (mark) {
+                        tr.querySelector('input[value="' + mark + '"]').checked = true;
+                        copied++;
+                    } else if (!tr.querySelector("input:checked")) {
+                        blank++;
+                    }
+                });
+                setAttendanceStatus("Copied " + copied + " mark(s) from the " + otherName.toLowerCase() +
+                    " roll call." + (blank ? " " + blank + " student(s) still need a mark." : "") +
+                    " Check them, then press Save Roll Call.");
             });
         }
 
