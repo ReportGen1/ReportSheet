@@ -8088,9 +8088,61 @@ function saveAcademicContext() {
 
 /* Runs whenever Session, Term or Class changes (and after the class
    list of Step 0 is (re)loaded). */
+/* Session / Term / Class selectors inside Student Attendance (mirrors Step 1A). */
+function syncAttendanceContextSelectors() {
+    mirrorSelectOptions(academicSessionSelect, document.getElementById("attendanceSessionSelect"));
+    mirrorSelectOptions(academicTermSelect, document.getElementById("attendanceTermSelect"));
+    mirrorSelectOptions(classNameInput, document.getElementById("attendanceClassSelect"));
+}
+
+function initializeAttendanceContextSelectors() {
+
+    const anchor =
+        document.querySelector("#attendanceSection .context-banner") ||
+        document.getElementById("openRollCall");
+    if (!anchor || document.getElementById("attendanceContextRow")) return;
+
+    const row = document.createElement("div");
+    row.id = "attendanceContextRow";
+    row.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px;";
+
+    [
+        ["Session", "Academic Session", academicSessionSelect],
+        ["Term", "Term", academicTermSelect],
+        ["Class", "Class", classNameInput]
+    ].forEach(function (item) {
+        const label = document.createElement("label");
+        label.style.cssText =
+            "display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:13px;flex:1;min-width:140px;";
+        label.textContent = item[1];
+
+        const select = document.createElement("select");
+        select.id = "attendance" + item[0] + "Select";
+        select.addEventListener("change", function () {
+            if (!elementExists(item[2])) return;
+            item[2].value = select.value;
+            onClassContextChanged();
+        });
+
+        label.appendChild(select);
+        row.appendChild(label);
+
+        /* Classes and sessions load later, so follow the original list. */
+        if (elementExists(item[2])) {
+            new MutationObserver(syncAttendanceContextSelectors)
+                .observe(item[2], { childList: true, subtree: true });
+        }
+    });
+
+    anchor.insertAdjacentElement("beforebegin", row);
+    syncAttendanceContextSelectors();
+
+}
+
 function onClassContextChanged() {
     syncStep1bContextSelectors();
     syncStep2ContextSelectors();
+    syncAttendanceContextSelectors();
     refreshFormMasterSubjects();
     populateSubjectTemplateSelect();
     updateContextBanners();
@@ -8206,6 +8258,7 @@ function initializeAcademicWorkflow() {
     updateContextBanners();
 
     initializeAttendanceSection();
+    initializeAttendanceContextSelectors();
 
 }
 
